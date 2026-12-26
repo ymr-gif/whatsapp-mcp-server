@@ -58,13 +58,9 @@ For development: `npm run check` (format, lint, types, tests, build). Tests use 
 
 - **Unofficial.** It uses [Baileys](https://github.com/WhiskeySockets/Baileys), a WhatsApp Web
   library that WhatsApp does not support. WhatsApp could restrict an account that uses it.
-- **It can send messages, and the server never asks for a yes.** The tool description asks Claude
-  to confirm first, but no code enforces that. Whether you see a prompt depends on your MCP
-  client's permission settings. `chat_id` can be any number, not only a listed chat.
+- **It can send messages.** See the security issues below.
 - **Chat data is stored unencrypted** in `.baileys-store.json`, and the login in `.baileys-auth/`.
   Both are git-ignored. Protect them like passwords.
-- **The QR page (port 8787) listens on all network interfaces.** While it runs, others on your
-  network can open it. Link only on a network you trust.
 - Text your tools return goes to the model you are using.
 - History is limited to what WhatsApp sent at link time plus what arrived while the server was
   connected, up to 1000 messages per chat.
@@ -72,6 +68,20 @@ For development: `npm run check` (format, lint, types, tests, build). Tests use 
   `[media/sticker/no-text]`.
 - `limit` is applied before `since_date`, so you get at most `limit` of the newest matches, with no
   notice that more exist.
+
+## Known security issues
+
+These are known and **not fixed yet**. Plan and checks: [docs/security-checkup.md](docs/security-checkup.md).
+
+- **The QR login page is open to your network.** It listens on port 8787 on all interfaces.
+  Link only on a network you trust.
+- **Sending has no confirmation and accepts unknown numbers.** The tool description asks Claude
+  to confirm, but no code enforces it. An incoming message could try to talk the model into
+  sending. Whether you see a prompt depends on your MCP client's permission settings.
+- **A sender's own name can replace your saved contact name**, so a chat may show a name the
+  other person chose. Check the number before you trust the name.
+- **File permissions are left at the system default.** On a shared computer, other accounts may
+  be able to read the chat store and login files.
 
 ## How this was made
 
