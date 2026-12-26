@@ -23,6 +23,7 @@ export interface WhatsAppClient {
   isHistorySynced(): boolean;
   listChats(limit: number): StoredChat[];
   chatExists(chatId: string): boolean;
+  getChat(chatId: string): StoredChat | undefined;
   getMessages(chatId: string, limit: number): StoredMessage[];
   /** Returns the new message's id. */
   sendText(chatId: string, message: string): Promise<string>;

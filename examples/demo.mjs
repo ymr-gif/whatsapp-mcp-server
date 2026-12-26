@@ -1,12 +1,21 @@
 // Calls the real MCP tools against the fake client. No account, no network.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { createServer } from "../dist/server.js";
 import { createFakeClient } from "./fake-client.mjs";
 
 const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
 await createServer(createFakeClient()).connect(serverSide);
-const client = new Client({ name: "demo", version: "1.0.0" });
+const client = new Client(
+  { name: "demo", version: "1.0.0" },
+  { capabilities: { elicitation: {} } },
+);
+// A real client asks you here. The demo prints the prompt and answers yes.
+client.setRequestHandler(ElicitRequestSchema, (request) => {
+  console.log(`\n[confirmation prompt]\n${request.params.message}\n[demo answers: yes]\n`);
+  return { action: "accept", content: { send: true } };
+});
 await client.connect(clientSide);
 
 async function call(name, args) {

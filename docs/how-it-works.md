@@ -31,5 +31,12 @@ Reading does not ask WhatsApp for anything new. It reads what was already saved.
 
 ## Sending is different
 
-`src/tools/send-message.ts` calls `sendText` in `connection.ts`, which sends through the socket at
-once and records the sent message. No step in the server asks you to approve it.
+1. `src/tools/send-message.ts` stops if your MCP client cannot show a confirmation prompt.
+2. It refuses any chat that is not in the saved list.
+3. It asks you through the client (MCP elicitation), showing the name, the number or id, and the
+   full text.
+4. Only a yes continues. A no, a closed prompt or five minutes of silence sends nothing.
+5. `sendText` in `connection.ts` sends through the socket and records the sent message.
+
+The server trusts the answer the client returns. A client set to answer prompts by itself removes
+this protection.

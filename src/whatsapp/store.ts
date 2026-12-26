@@ -65,3 +65,7 @@ export function getMessages(chatId: string, limit: number): StoredMessage[] {
 export function chatExists(chatId: string): boolean {
   return Boolean(store.chats[normalizeJid(chatId)]);
 }
+
+export function getChat(chatId: string): StoredChat | undefined {
+  return store.chats[normalizeJid(chatId)];
+}

@@ -34,6 +34,7 @@ export function createFakeClient() {
     isHistorySynced: () => true,
     listChats: (limit) => chats.slice(0, limit),
     chatExists: (id) => id in messages,
+    getChat: (id) => chats.find((c) => c.id === id),
     getMessages: (id, limit) => (messages[id] ?? []).slice(-limit),
     sendText: async (to, body) => {
       sent.push({ to, body });
