@@ -1,0 +1,17 @@
+# WhatsApp login, chat data and QR codes. Never commit these.
+.baileys-auth*/
+.baileys-store*
+.wwebjs_auth*/
+.wwebjs_cache*/
+qr.png
+
+.env*
+node_modules/
+dist/
+coverage/
+*.log
+logs/
+
+# Local notes and editor settings
+.claude/
+.backup*/
