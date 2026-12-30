@@ -44,8 +44,7 @@ Examples:
         unreadCount: c.unreadCount,
       }));
 
-      // An empty list before the first history sync means "not synced yet", which
-      // is very different from "you have no chats" — say so rather than imply it.
+      // Before the first sync, an empty list means "not synced yet", not "no chats".
       const note =
         result.length === 0 && !whatsapp.isHistorySynced()
           ? "No chats yet — WhatsApp has not finished pushing history. Retry shortly."

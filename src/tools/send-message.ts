@@ -4,8 +4,7 @@ import type { StoredChat, WhatsAppClient } from "../whatsapp/types.js";
 
 const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000;
 
-// Characters that can hide or reorder what the prompt shows, or look blank (U+2800).
-// The first group matches the joiners inside normal emoji, which stay as they are.
+// Characters that hide, reorder or look blank. Group 1 keeps the joiners inside emoji.
 const HIDDEN_CHARS =
   /((?<=\p{Extended_Pictographic})\ufe0f|(?<=\p{Extended_Pictographic}|\p{Emoji_Modifier}|\ufe0f)\u200d(?=\p{Extended_Pictographic}))|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 

@@ -1,6 +1,4 @@
-// Baileys v7 has no in-memory store, and WhatsApp only pushes full history on
-// first link. So chats and messages are collected from events and saved to disk;
-// otherwise every restart would start with nothing.
+// WhatsApp sends full history only on first link, so events are saved to disk.
 
 import fs from "fs";
 import { normalizeJid } from "./jid.js";
@@ -29,7 +27,7 @@ export const store: Store = {
   lidToPn: {},
 };
 
-// Set if a damaged store could not be moved, so that nothing is written over it.
+// True if a damaged store could not be moved. Saving is then disabled.
 let keepFileAsIs = false;
 
 /** Renames a store that cannot be read, so a later save does not destroy it. */

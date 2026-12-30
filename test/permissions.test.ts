@@ -1,5 +1,4 @@
-// Runs both entry points in a throwaway copy of the project with fake login and chat
-// files. The WhatsApp connection is replaced by a stub, so nothing connects.
+// Runs both entry points on a temporary project copy, with fake files and no connection.
 
 import { execFileSync } from "child_process";
 import fs from "fs";

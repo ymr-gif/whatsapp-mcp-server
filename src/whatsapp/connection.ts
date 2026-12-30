@@ -1,5 +1,4 @@
-// The WhatsApp socket. It connects on the first tool call, so an idle server
-// never opens a socket or touches the credentials.
+// Connects on first use, so an idle server never touches the credentials.
 
 import makeWASocket, {
   DisconnectReason,
@@ -33,7 +32,7 @@ let initPromise: Promise<void> | null = null;
 let shutdownHooked = false;
 let storeLoaded = false;
 
-/** True once WhatsApp has pushed its full history at least once. */
+/** True once the first history batch has arrived. */
 export const isHistorySynced = (): boolean => historySynced;
 
 function waitUntilReady(timeoutMs: number): Promise<void> {
@@ -87,8 +86,7 @@ function hookShutdown(): void {
 
 async function connect(): Promise<void> {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  // Ask web.whatsapp.com for the version. The one bundled with Baileys went stale
-  // and WhatsApp closed every connection with 405 before login.
+  // The version bundled with Baileys goes stale, and WhatsApp rejects it with 405.
   const { version } = await fetchLatestWaWebVersion();
   process.stderr.write(`Using WhatsApp Web version ${version.join(".")}\n`);
 

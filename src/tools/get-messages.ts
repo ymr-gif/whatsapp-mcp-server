@@ -66,7 +66,7 @@ Notes:
         );
       }
 
-      // Filter everything stored, then cut, so we know whether matches were left out.
+      // Filter before cutting, to know whether matches were left out.
       const stored = whatsapp.getMessages(chat_id, Number.MAX_SAFE_INTEGER);
       const matches = sinceTs
         ? stored.filter((m) => new Date(m.timestamp).getTime() >= sinceTs)

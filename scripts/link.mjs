@@ -1,5 +1,4 @@
-// One-time device link and first history sync. Run after `npm run build`.
-// Prints your chat names and ids to this terminal.
+// One-time device link and history sync. Run after `npm run build`.
 import { ensureReady, isHistorySynced } from "../dist/whatsapp/connection.js";
 import { restrictPermissions } from "../dist/whatsapp/permissions.js";
 import { listChats } from "../dist/whatsapp/store.js";

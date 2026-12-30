@@ -1,6 +1,4 @@
-// Only one process may use the credentials: two sockets on one login corrupt the
-// Signal session keys and get the account logged out. The lock file is created
-// atomically, so two servers can't both pass the check.
+// Two sockets on one login corrupt its session keys, so an atomic lock allows one process.
 
 import fs from "fs";
 import path from "path";
