@@ -19,6 +19,7 @@ import {
   recordMessage,
 } from "./ingest.js";
 import { normalizeJid } from "./jid.js";
+import { libraryLogger, quietConsole } from "./library-logs.js";
 import { LockHeldError, releaseOwnerLock, waitForOwnerLock } from "./owner-lock.js";
 import { AUTH_DIR } from "./paths.js";
 import { closeQr, publishQr, QR_URL, removeOwnQrImage } from "./qr.js";
@@ -91,8 +92,10 @@ async function connect(): Promise<void> {
   const { version } = await fetchLatestWaWebVersion();
   process.stderr.write(`Using WhatsApp Web version ${version.join(".")}\n`);
 
+  quietConsole();
   socket = makeWASocket({
     version,
+    logger: libraryLogger,
     auth: {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys),

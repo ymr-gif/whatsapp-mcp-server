@@ -3,12 +3,19 @@
 import fs from "fs";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+type Logger = {
+  child: (fields: object) => Logger;
+  info: (data: object, message: string) => void;
+  warn: (data: object, message: string) => void;
+};
+
 const fake = await vi.hoisted(async () => {
   const { mkdtempSync } = await import("fs");
   const { tmpdir } = await import("os");
   return {
     dir: mkdtempSync(`${tmpdir()}/wa-conn-`),
     sockets: [] as Record<string, (update: object) => void>[],
+    configs: [] as { logger?: Logger }[],
   };
 });
 const storeFile = `${fake.dir}/store.json`;
@@ -22,7 +29,8 @@ vi.mock("../src/whatsapp/paths.js", () => ({
 }));
 
 vi.mock("@whiskeysockets/baileys", () => ({
-  default: () => {
+  default: (config: { logger?: Logger }) => {
+    fake.configs.push(config);
     const handlers: (typeof fake.sockets)[number] = {};
     fake.sockets.push(handlers);
     return {
@@ -40,6 +48,7 @@ const ALEX = "15550100001@s.whatsapp.net";
 const EVENTS = ["exit", "SIGTERM", "SIGINT", "SIGHUP"];
 const emitter: NodeJS.EventEmitter = process;
 let before: Record<string, unknown[]>;
+const { info, warn } = console;
 
 const stored = (...ids: string[]) =>
   JSON.stringify({ messages: { [ALEX]: ids.map((id) => ({ id })) } });
@@ -61,6 +70,7 @@ beforeEach(() => {
   vi.spyOn(process.stderr, "write").mockReturnValue(true);
   vi.resetModules();
   fake.sockets.length = 0;
+  fake.configs.length = 0;
   fs.mkdirSync(`${fake.dir}/auth`, { recursive: true });
   fs.rmSync(lockFile, { force: true });
   fs.writeFileSync(storeFile, stored("first"));
@@ -74,6 +84,7 @@ afterEach(() => {
     }
   }
   vi.restoreAllMocks();
+  Object.assign(console, { info, warn });
 });
 afterAll(() => fs.rmSync(fake.dir, { recursive: true, force: true }));
 
@@ -186,5 +197,27 @@ describe("@lid chats", () => {
     events["contacts.upsert"]([{ ...saved, lid: LID, phoneNumber: ALEX }] as object);
     syncUnderLid(events);
     expect(listChats(10)).toMatchObject([{ id: ALEX, name: "WA TEST" }]);
+  });
+});
+
+describe("library logs", () => {
+  it("stay off stdout and leave out details", async () => {
+    const stdout = vi.spyOn(process.stdout, "write");
+    const consoleInfo = vi.spyOn(console, "info").mockImplementation(() => {});
+    const stderr = vi.spyOn(process.stderr, "write");
+    await connected();
+
+    const logger = fake.configs[0].logger!;
+    logger.info({ histNotification: { mediaKey: "SECRET" } }, "got history notification");
+    logger.child({}).warn({ directPath: "SECRET" }, "download failed");
+    console.info("Closing session:", { privKey: "SECRET" });
+    console.warn("Session already closed", { privKey: "SECRET" });
+
+    const printed = stderr.mock.calls.flat().join("");
+    expect(printed).toContain("download failed");
+    expect(printed).toContain("Session already closed");
+    expect(printed).not.toContain("SECRET");
+    expect(consoleInfo).not.toHaveBeenCalled();
+    expect(stdout).not.toHaveBeenCalled();
   });
 });
