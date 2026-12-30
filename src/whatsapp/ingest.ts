@@ -45,8 +45,40 @@ export function recordLidMappings(mappings: { pn: string; lid: string }[]): void
       const name = nameIn(names, lidJid);
       if (name && !nameIn(names, pnJid)) names[pnJid] = name;
     }
+    joinChats(lidJid, pnJid);
     renameDirectChat(pnJid);
   }
+}
+
+function joinChats(from: string, to: string): void {
+  if (from === to) return;
+
+  const moved = store.messages[from];
+  if (moved) {
+    const byId = new Map([...moved, ...(store.messages[to] ?? [])].map((m) => [m.id, m]));
+    store.messages[to] = oldestFirst([...byId.values()]);
+    delete store.messages[from];
+  }
+
+  const old = store.chats[from];
+  if (old) {
+    const kept = store.chats[to];
+    const named = [kept, old].find((c) => c && c.name !== c.id.split("@")[0]);
+    store.chats[to] = {
+      id: to,
+      name: named?.name ?? to.split("@")[0],
+      isGroup: false,
+      unreadCount: Math.max(old.unreadCount, kept?.unreadCount ?? 0),
+      lastTs: Math.max(old.lastTs, kept?.lastTs ?? 0),
+    };
+    delete store.chats[from];
+  }
+}
+
+function oldestFirst(list: StoredMessage[]): StoredMessage[] {
+  list.sort((a, b) => +new Date(a.timestamp) - +new Date(b.timestamp));
+  if (list.length > MAX_MESSAGES_PER_CHAT) list.splice(0, list.length - MAX_MESSAGES_PER_CHAT);
+  return list;
 }
 
 function senderOf(m: WAMessage, chatJid: string): { jid: string; name: string } {
@@ -81,8 +113,7 @@ export function recordMessage(m: WAMessage): void {
   if (existing >= 0) list[existing] = entry;
   else list.push(entry);
 
-  list.sort((a, b) => +new Date(a.timestamp) - +new Date(b.timestamp));
-  if (list.length > MAX_MESSAGES_PER_CHAT) list.splice(0, list.length - MAX_MESSAGES_PER_CHAT);
+  oldestFirst(list);
 
   const chat = (store.chats[jid] ??= {
     id: jid,
@@ -106,6 +137,7 @@ export function backfillSenderNames(): void {
   for (const messages of Object.values(store.messages)) {
     for (const m of messages) {
       if (m.fromMe || !m.fromJid) continue;
+      m.fromJid = resolveLid(m.fromJid);
       const known = knownName(m.fromJid);
       if (known && m.from !== known) {
         m.from = known;
@@ -143,7 +175,11 @@ export function recordChat(c: Chat | Partial<Chat>): void {
 
 export function recordContact(c: Contact): void {
   if (!c.id) return;
-  const jid = resolveLid(normalizeJid(c.id));
+  const id = normalizeJid(c.id);
+  const lid = c.lid ?? (id.endsWith("@lid") ? id : undefined);
+  const pn = c.phoneNumber ?? (id.endsWith("@s.whatsapp.net") ? id : undefined);
+  if (lid && pn) recordLidMappings([{ lid, pn }]);
+  const jid = resolveLid(id);
   // `name` is from your address book, unless it is only their username filling a gap.
   const saved = c.name !== c.username ? c.name : undefined;
   const chosen = c.notify ?? c.verifiedName ?? c.name;

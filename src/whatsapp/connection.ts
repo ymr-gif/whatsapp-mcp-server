@@ -162,10 +162,17 @@ async function connect(): Promise<void> {
   });
   socket.ev.on("contacts.upsert", (contacts) => {
     contacts.forEach(recordContact);
+    backfillSenderNames();
     saveStoreSoon();
   });
   socket.ev.on("contacts.update", (contacts) => {
     contacts.forEach((c) => recordContact(c as Contact));
+    backfillSenderNames();
+    saveStoreSoon();
+  });
+  socket.ev.on("lid-mapping.update", (mapping) => {
+    recordLidMappings([mapping]);
+    backfillSenderNames();
     saveStoreSoon();
   });
   socket.ev.on("messages.upsert", ({ messages }) => {

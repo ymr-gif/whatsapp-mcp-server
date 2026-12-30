@@ -1,4 +1,4 @@
-// When connection.ts reads the store file, driven with a fake Baileys socket. No WhatsApp.
+// connection.ts, driven with a fake Baileys socket. No WhatsApp.
 
 import fs from "fs";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -105,5 +105,86 @@ describe("store loading", () => {
 
     (await socket(1))["connection.update"]({ connection: "open" });
     expect(server.ids()).toContain("live");
+  });
+});
+
+const LID = "9990001@lid";
+
+const message = (id: string, remoteJid: string, messageTimestamp: number) => ({
+  key: { remoteJid, id },
+  messageTimestamp,
+  message: { conversation: id },
+});
+
+async function connected() {
+  fs.writeFileSync(storeFile, "{}");
+  const server = await startServer();
+  const ready = server.ensureReady(10000);
+  const events = await socket(0);
+  events["connection.update"]({ connection: "open" });
+  await ready;
+  return { events, ...(await import("../src/whatsapp/store.js")) };
+}
+
+type Events = (typeof fake.sockets)[number];
+
+function syncUnderLid(events: Events) {
+  events["messaging-history.set"]({
+    chats: [{ id: LID, conversationTimestamp: 20 }],
+    contacts: [],
+    messages: [message("a", LID, 10), message("b", LID, 20)],
+  });
+}
+
+const saved = { id: ALEX, name: "WA TEST" };
+
+describe("@lid chats", () => {
+  it.each([
+    [
+      "a contact that carries both ids",
+      (events: Events) =>
+        events["contacts.upsert"]([{ ...saved, lid: LID, phoneNumber: ALEX }] as object),
+    ],
+    [
+      "a contact listed under the @lid id",
+      (events: Events) =>
+        events["contacts.upsert"]([{ ...saved, id: LID, phoneNumber: ALEX }] as object),
+    ],
+    [
+      "a lid-mapping update",
+      (events: Events) => {
+        events["contacts.upsert"]([saved] as object);
+        events["lid-mapping.update"]({ lid: LID, pn: ALEX });
+      },
+    ],
+  ])("joins the two chats under the saved name after %s", async (_how, link) => {
+    const { events, listChats, getMessages, store } = await connected();
+    syncUnderLid(events);
+    events["messages.upsert"]({ messages: [message("b", ALEX, 20), message("c", ALEX, 30)] });
+
+    link(events);
+
+    expect(listChats(10)).toMatchObject([{ id: ALEX, name: "WA TEST", lastTs: 30 }]);
+    expect(getMessages(ALEX, 10).map((m) => [m.id, m.from, m.fromJid])).toEqual(
+      ["a", "b", "c"].map((id) => [id, "WA TEST", ALEX]),
+    );
+    expect(store.messages[LID]).toBeUndefined();
+  });
+
+  it("names an unlinked @lid chat once its link arrives", async () => {
+    const { events, listChats } = await connected();
+    events["contacts.upsert"]([saved] as object);
+    syncUnderLid(events);
+    expect(listChats(10)).toMatchObject([{ id: LID, name: "9990001" }]);
+
+    events["lid-mapping.update"]({ lid: LID, pn: ALEX });
+    expect(listChats(10)).toMatchObject([{ id: ALEX, name: "WA TEST" }]);
+  });
+
+  it("uses the saved name for a chat that arrives after the contact", async () => {
+    const { events, listChats } = await connected();
+    events["contacts.upsert"]([{ ...saved, lid: LID, phoneNumber: ALEX }] as object);
+    syncUnderLid(events);
+    expect(listChats(10)).toMatchObject([{ id: ALEX, name: "WA TEST" }]);
   });
 });
