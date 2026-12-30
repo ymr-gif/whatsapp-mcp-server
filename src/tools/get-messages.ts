@@ -18,7 +18,8 @@ Args:
                         e.g. "2024-01-01" or "2025-06-01T00:00:00"
 
 Returns: Array of { id, from, body, timestamp, fromMe, hasMedia }
-         Also returns total_fetched and total_returned counts.
+         Also returns total_fetched and total_returned counts, and truncated:
+         true when older matching messages were left out because of limit.
 
 Notes:
   - Ids look like "15550100001@s.whatsapp.net" (DM) or "...@g.us" (group).
@@ -65,16 +66,19 @@ Notes:
         );
       }
 
-      const all = whatsapp.getMessages(chat_id, limit);
-      const filtered = sinceTs
-        ? all.filter((m) => new Date(m.timestamp).getTime() >= sinceTs)
-        : all;
+      // Filter everything stored, then cut, so we know whether matches were left out.
+      const stored = whatsapp.getMessages(chat_id, Number.MAX_SAFE_INTEGER);
+      const matches = sinceTs
+        ? stored.filter((m) => new Date(m.timestamp).getTime() >= sinceTs)
+        : stored;
+      const messages = matches.slice(-limit);
 
       const summary = {
-        total_fetched: all.length,
-        total_returned: filtered.length,
+        total_fetched: Math.min(stored.length, limit),
+        total_returned: messages.length,
+        truncated: matches.length > limit,
         since_date: since_date ?? null,
-        messages: filtered,
+        messages,
       };
 
       return {

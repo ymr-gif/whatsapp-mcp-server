@@ -21,9 +21,10 @@ an earlier `whatsapp_list_chats` call.
    - load the saved file, once per process (`store.ts`)
    - connect (`connection.ts`); if not linked yet, show the QR page until it is (`qr.ts`)
 6. The tool checks that `since_date` is a real date and that the chat exists.
-7. It takes the newest 50 saved messages of that chat (`getMessages` in `store.ts`).
-8. It drops the ones older than `since_date`.
-9. It returns the list, with how many it fetched and how many it kept.
+7. It takes all saved messages of that chat (`getMessages` in `store.ts`) and drops the ones
+   older than `since_date`.
+8. It keeps the newest 50 of what is left.
+9. It returns the list, with counts, and `truncated: true` if older matches did not fit.
 10. Claude reads the result and answers you in words.
 
 Reading does not ask WhatsApp for anything new. It reads what was already saved.

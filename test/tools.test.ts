@@ -74,6 +74,16 @@ describe("MCP tools", () => {
     });
   });
 
+  it("says when the limit cut matching messages off", async () => {
+    const truncated = async (limit: number, since_date?: string) =>
+      (await call("whatsapp_get_messages", { chat_id: ALEX, limit, since_date })).structuredContent;
+
+    expect(await truncated(1, "2026-01-01")).toMatchObject({ truncated: true, total_returned: 1 });
+    expect(await truncated(3, "2026-01-01")).toMatchObject({ truncated: false, total_returned: 3 });
+    expect(await truncated(1, "2026-01-02")).toMatchObject({ truncated: false, total_returned: 1 });
+    expect(await truncated(2)).toMatchObject({ truncated: true });
+  });
+
   it("rejects a bad since_date and an unknown chat", async () => {
     const badDate = await call("whatsapp_get_messages", { chat_id: ALEX, since_date: "soon" });
     const unknown = await call("whatsapp_get_messages", { chat_id: "nobody" });
