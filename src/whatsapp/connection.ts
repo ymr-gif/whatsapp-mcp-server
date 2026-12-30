@@ -175,8 +175,8 @@ async function connect(): Promise<void> {
 
 async function bootstrap(deadline: number): Promise<void> {
   hookShutdown();
-  loadStore();
   await waitForOwnerLock(deadline);
+  loadStore(); // after the lock: the previous owner may have saved while we waited
   await connect();
 }
 

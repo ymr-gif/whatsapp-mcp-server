@@ -17,8 +17,8 @@ an earlier `whatsapp_list_chats` call.
 3. Claude sends: run `whatsapp_get_messages` with `chat_id` and `since_date: "2026-01-02"`.
 4. The MCP SDK checks the inputs against the schema. Bad input stops here. `limit` defaults to 50.
 5. `src/tools/get-messages.ts` calls `ensureReady()`. On the first call this opens the socket:
-   - load the saved file (`store.ts`)
    - claim the lock so no other process uses the login (`owner-lock.ts`)
+   - load the saved file (`store.ts`)
    - connect (`connection.ts`); if not linked yet, show the QR page until it is (`qr.ts`)
 6. The tool checks that `since_date` is a real date and that the chat exists.
 7. It takes the newest 50 saved messages of that chat (`getMessages` in `store.ts`).
