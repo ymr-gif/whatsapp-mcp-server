@@ -21,7 +21,7 @@ import {
 import { normalizeJid } from "./jid.js";
 import { LockHeldError, releaseOwnerLock, waitForOwnerLock } from "./owner-lock.js";
 import { AUTH_DIR } from "./paths.js";
-import { publishQr, QR_URL, startQrServer } from "./qr.js";
+import { closeQr, publishQr, QR_URL, removeOwnQrImage } from "./qr.js";
 import { loadStore, saveStoreSoon } from "./store.js";
 
 let socket: WASocket | null = null;
@@ -76,7 +76,11 @@ function hookShutdown(): void {
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
     process.on(signal, () => shutdown(signal));
   }
-  process.on("exit", () => releaseOwnerLock()); // must stay synchronous
+  process.on("exit", () => {
+    // Must stay synchronous.
+    releaseOwnerLock();
+    removeOwnQrImage();
+  });
 }
 
 async function connect(): Promise<void> {
@@ -106,6 +110,7 @@ async function connect(): Promise<void> {
     if (connection === "open") {
       ready = true;
       loggedOut = false;
+      closeQr();
       process.stderr.write("WhatsApp ready.\n");
     }
 
@@ -169,7 +174,6 @@ async function connect(): Promise<void> {
 }
 
 async function bootstrap(deadline: number): Promise<void> {
-  startQrServer();
   hookShutdown();
   loadStore();
   await waitForOwnerLock(deadline);
