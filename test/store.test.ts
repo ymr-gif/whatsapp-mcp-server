@@ -17,6 +17,8 @@ const incoming = (id: string, remoteJid: string, ts: number, extra = {}): WAMess
 beforeEach(() => {
   store.chats = {};
   store.messages = {};
+  store.savedNames = {};
+  store.selfNames = {};
   store.contacts = {};
   store.lidToPn = {};
 });

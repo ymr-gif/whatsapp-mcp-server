@@ -14,15 +14,38 @@ function resolveLid(jid: string): string {
   return jid.endsWith("@lid") ? (store.lidToPn[jid] ?? jid) : jid;
 }
 
-function chatDisplayName(jid: string): string {
-  const resolved = resolveLid(jid);
-  return store.contacts[resolved] || store.contacts[jid] || resolved.split("@")[0];
+/** A stored name, ignoring old entries that only repeat the number. */
+function nameIn(names: Record<string, string>, id: string): string | undefined {
+  return names[id] !== id.split("@")[0] ? names[id] : undefined;
+}
+
+/** The best name known for someone. A name you saved beats one they chose. */
+function knownName(jid: string): string | undefined {
+  // `contacts` may hold a saved name from an older store, so it ranks above self-chosen ones.
+  for (const names of [store.savedNames, store.contacts, store.selfNames]) {
+    const name = nameIn(names, resolveLid(jid)) ?? nameIn(names, jid);
+    if (name) return name;
+  }
+  return undefined;
+}
+
+function renameDirectChat(jid: string): void {
+  const chat = store.chats[jid];
+  if (chat && !chat.isGroup) chat.name = knownName(jid) ?? chat.name;
 }
 
 export function recordLidMappings(mappings: { pn: string; lid: string }[]): void {
   for (const { pn, lid } of mappings) {
     if (!pn || !lid) continue;
-    store.lidToPn[normalizeJid(lid)] = normalizeJid(pn);
+    const lidJid = normalizeJid(lid);
+    const pnJid = normalizeJid(pn);
+    store.lidToPn[lidJid] = pnJid;
+    // A name that arrived under the alias now belongs to the number too.
+    for (const names of [store.savedNames, store.contacts, store.selfNames]) {
+      const name = nameIn(names, lidJid);
+      if (name && !nameIn(names, pnJid)) names[pnJid] = name;
+    }
+    renameDirectChat(pnJid);
   }
 }
 
@@ -33,7 +56,7 @@ function senderOf(m: WAMessage, chatJid: string): { jid: string; name: string } 
   const raw = m.key?.participant ?? m.participant ?? chatJid;
   const jid = resolveLid(normalizeJid(String(raw)));
   // History-synced messages have no pushName, hence the fallbacks.
-  const name = store.contacts[jid] ?? m.pushName ?? jid.split("@")[0];
+  const name = knownName(jid) ?? m.pushName ?? jid.split("@")[0];
   return { jid, name };
 }
 
@@ -63,7 +86,7 @@ export function recordMessage(m: WAMessage): void {
 
   const chat = (store.chats[jid] ??= {
     id: jid,
-    name: chatDisplayName(jid),
+    name: knownName(jid) ?? jid.split("@")[0],
     isGroup: isGroupJid(jid),
     unreadCount: 0,
     lastTs: ts,
@@ -71,8 +94,8 @@ export function recordMessage(m: WAMessage): void {
   if (ts > chat.lastTs) chat.lastTs = ts;
 
   // Learn the sender's name from pushName, for group members too.
-  if (!m.key?.fromMe && m.pushName && sender.jid !== "me" && !store.contacts[sender.jid]) {
-    store.contacts[sender.jid] = m.pushName;
+  if (!m.key?.fromMe && m.pushName && sender.jid !== "me" && !knownName(sender.jid)) {
+    store.selfNames[sender.jid] = m.pushName;
     if (!isGroupJid(jid) && sender.jid === jid) chat.name = m.pushName;
   }
 }
@@ -83,7 +106,7 @@ export function backfillSenderNames(): void {
   for (const messages of Object.values(store.messages)) {
     for (const m of messages) {
       if (m.fromMe || !m.fromJid) continue;
-      const known = store.contacts[resolveLid(m.fromJid)] ?? store.contacts[m.fromJid];
+      const known = knownName(m.fromJid);
       if (known && m.from !== known) {
         m.from = known;
         fixed++;
@@ -99,26 +122,32 @@ export function recordChat(c: Chat | Partial<Chat>): void {
   if (jid === STATUS_JID) return;
 
   const existing = store.chats[jid];
-  const subject = (c as { subject?: string }).subject;
-  const name = c.name ?? subject ?? existing?.name ?? chatDisplayName(jid);
+  const { subject, username } = c as { subject?: string; username?: string };
+  const isGroup = isGroupJid(jid);
+  // A direct chat's title is normally your saved name. A contact event overrides it.
+  if (!isGroup && c.name && c.name !== username) store.savedNames[jid] ??= c.name;
+  const name =
+    (isGroup ? undefined : knownName(jid)) ??
+    c.name ??
+    subject ??
+    existing?.name ??
+    jid.split("@")[0];
   store.chats[jid] = {
     id: jid,
     name,
-    isGroup: isGroupJid(jid),
+    isGroup,
     unreadCount: c.unreadCount ?? existing?.unreadCount ?? 0,
     lastTs: Number(c.conversationTimestamp ?? existing?.lastTs ?? 0),
   };
-  if (name && !isGroupJid(jid)) store.contacts[jid] ??= name;
 }
 
 export function recordContact(c: Contact): void {
   if (!c.id) return;
   const jid = resolveLid(normalizeJid(c.id));
-  const name = c.name ?? c.notify ?? c.verifiedName;
-  if (!name) return;
-  store.contacts[jid] = name;
-  // A contact may be addressed by either alias, so index both.
-  const lidAlias = Object.entries(store.lidToPn).find(([, pn]) => pn === jid)?.[0];
-  if (lidAlias) store.contacts[lidAlias] = name;
-  if (store.chats[jid] && !store.chats[jid].isGroup) store.chats[jid].name = name;
+  // `name` is from your address book, unless it is only their username filling a gap.
+  const saved = c.name !== c.username ? c.name : undefined;
+  const chosen = c.notify ?? c.verifiedName ?? c.name;
+  if (saved) store.savedNames[jid] = saved;
+  else if (chosen) store.selfNames[jid] = chosen;
+  renameDirectChat(jid);
 }

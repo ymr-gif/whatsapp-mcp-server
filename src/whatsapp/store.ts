@@ -10,18 +10,32 @@ import type { StoredChat, StoredMessage } from "./types.js";
 type Store = {
   chats: Record<string, StoredChat>;
   messages: Record<string, StoredMessage[]>;
+  /** Names from your address book. These win. */
+  savedNames: Record<string, string>;
+  /** Names people chose for themselves. */
+  selfNames: Record<string, string>;
+  /** Older store files mixed both kinds here. Read, never added to by new names. */
   contacts: Record<string, string>;
   /** WhatsApp addresses some contacts by an @lid alias; this maps it to the phone jid. */
   lidToPn: Record<string, string>;
 };
 
-export const store: Store = { chats: {}, messages: {}, contacts: {}, lidToPn: {} };
+export const store: Store = {
+  chats: {},
+  messages: {},
+  savedNames: {},
+  selfNames: {},
+  contacts: {},
+  lidToPn: {},
+};
 
 export function loadStore(): void {
   try {
     const raw = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
     store.chats = raw.chats ?? {};
     store.messages = raw.messages ?? {};
+    store.savedNames = raw.savedNames ?? {};
+    store.selfNames = raw.selfNames ?? {};
     store.contacts = raw.contacts ?? {};
     store.lidToPn = raw.lidToPn ?? {};
     const messageCount = Object.values(store.messages).reduce((n, m) => n + m.length, 0);
