@@ -1,5 +1,5 @@
 // One-time device link and history sync. Run after `npm run build`.
-import { ensureReady, isHistorySynced } from "../dist/whatsapp/connection.js";
+import { ensureReady, waitForHistory } from "../dist/whatsapp/connection.js";
 import { restrictPermissions } from "../dist/whatsapp/permissions.js";
 import { listChats } from "../dist/whatsapp/store.js";
 
@@ -11,12 +11,8 @@ try {
   await ensureReady(30 * 60 * 1000); // time to scan the QR
   console.log("=== CONNECTED ===");
 
-  for (let i = 0; i < 120; i++) {
-    await sleep(5000);
-    const chats = listChats(200);
-    console.log(`[sync] chats=${chats.length} historySynced=${isHistorySynced()}`);
-    if (isHistorySynced() && chats.length) break;
-  }
+  console.log("Waiting for history to finish arriving...");
+  await waitForHistory();
 
   console.log("=== CHATS ===");
   for (const c of listChats(200)) {

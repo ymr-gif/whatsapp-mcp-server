@@ -19,6 +19,7 @@ import fs from "fs";
 import { saveStoreSoon } from "./store.js";
 process.on("exit", () => fs.writeFileSync(new URL("../../new-file", import.meta.url), "x"));
 export const isHistorySynced = () => true;
+export const waitForHistory = async () => {};
 export const sendText = async () => "";
 export async function ensureReady() {
   saveStoreSoon();

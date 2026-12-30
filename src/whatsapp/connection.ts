@@ -28,12 +28,22 @@ let socket: WASocket | null = null;
 let ready = false;
 let loggedOut = false;
 let historySynced = false;
+let lastHistoryAt = 0;
 let initPromise: Promise<void> | null = null;
 let shutdownHooked = false;
 let storeLoaded = false;
 
 /** True once the first history batch has arrived. */
 export const isHistorySynced = (): boolean => historySynced;
+
+/** No batch is reliably marked last, so wait until they stop arriving. */
+export async function waitForHistory(quietMs = 30_000, maxMs = 10 * 60_000): Promise<void> {
+  const deadline = Date.now() + maxMs;
+  const quiet = () => lastHistoryAt > 0 && Date.now() - lastHistoryAt >= quietMs;
+  while (!quiet() && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
 
 function waitUntilReady(timeoutMs: number): Promise<void> {
   if (ready) return Promise.resolve();
@@ -150,6 +160,7 @@ async function connect(): Promise<void> {
           `${isLatest ? " (latest)" : ""}\n`,
       );
       if (isLatest) historySynced = true;
+      lastHistoryAt = Date.now();
     },
   );
 

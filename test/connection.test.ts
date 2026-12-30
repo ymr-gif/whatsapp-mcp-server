@@ -84,6 +84,7 @@ afterEach(() => {
     }
   }
   vi.restoreAllMocks();
+  vi.useRealTimers();
   Object.assign(console, { info, warn });
 });
 afterAll(() => fs.rmSync(fake.dir, { recursive: true, force: true }));
@@ -197,6 +198,31 @@ describe("@lid chats", () => {
     events["contacts.upsert"]([{ ...saved, lid: LID, phoneNumber: ALEX }] as object);
     syncUnderLid(events);
     expect(listChats(10)).toMatchObject([{ id: ALEX, name: "WA TEST" }]);
+  });
+});
+
+describe("history sync", () => {
+  it("is waited for until batches stop, up to a limit", async () => {
+    const { events } = await connected();
+    const { waitForHistory } = await import("../src/whatsapp/connection.js");
+    const batch = () => events["messaging-history.set"]({ chats: [], contacts: [], messages: [] });
+    vi.useFakeTimers();
+
+    const done = vi.fn();
+    batch();
+    void waitForHistory(30_000, 600_000).then(done);
+    await vi.advanceTimersByTimeAsync(20_000);
+    batch(); // a late one restarts the quiet spell
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(done).toHaveBeenCalled();
+
+    const capped = vi.fn();
+    batch();
+    void waitForHistory(30_000, 10_000).then(capped);
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(capped).toHaveBeenCalled();
   });
 });
 
