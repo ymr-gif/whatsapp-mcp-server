@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" role="img" aria-label="Demo of the three tools with made-up chats">
-<rect width="720" height="330" rx="10" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="462" viewBox="0 0 720 462" role="img" aria-label="Demo of the three tools with made-up chats, including the confirmation prompt before sending">
+<rect width="720" height="462" rx="10" fill="#0d1117"/>
 <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14">
 <text x="24" y="32" fill="#8b949e">Made-up chats, fake client. Output shortened.</text>
 <text x="24" y="66" fill="#7ee787" xml:space="preserve">$ npm run demo</text>
@@ -10,5 +10,10 @@
 <text x="24" y="220" fill="#e6edf3" xml:space="preserve">  Alex Example: "Noon works. The noodle place?"</text>
 <text x="24" y="242" fill="#8b949e" xml:space="preserve">  total_fetched: 3, total_returned: 1</text>
 <text x="24" y="286" fill="#79c0ff" xml:space="preserve">&gt; whatsapp_send_message {..., "message":"Yes, see you there."}</text>
-<text x="24" y="308" fill="#e6edf3" xml:space="preserve">  Message sent.  messageId: FAKE1</text>
+<text x="24" y="308" fill="#f2cc60" xml:space="preserve">  Send this WhatsApp message?</text>
+<text x="24" y="330" fill="#f2cc60" xml:space="preserve">  To contact: Alex Example</text>
+<text x="24" y="352" fill="#f2cc60" xml:space="preserve">  Number or id: 15550100001@s.whatsapp.net</text>
+<text x="24" y="374" fill="#f2cc60" xml:space="preserve">  Message: Yes, see you there.</text>
+<text x="24" y="396" fill="#8b949e" xml:space="preserve">  [demo answers: yes]</text>
+<text x="24" y="440" fill="#e6edf3" xml:space="preserve">  Message sent.  messageId: FAKE1</text>
 </g></svg>
