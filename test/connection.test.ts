@@ -91,4 +91,19 @@ describe("store loading", () => {
     await ready;
     expect(server.ids()).toEqual(["first", "second"]);
   });
+
+  it("keeps an unsaved message when the connection drops and comes back", async () => {
+    const server = await startServer();
+    const ready = server.ensureReady(10000);
+    const dropped = await socket(0);
+    dropped["connection.update"]({ connection: "open" });
+    await ready;
+
+    const live = { key: { remoteJid: ALEX, id: "live" }, message: { conversation: "hi" } };
+    dropped["messages.upsert"]({ messages: [live] });
+    dropped["connection.update"]({ connection: "close" }); // before the delayed save
+
+    (await socket(1))["connection.update"]({ connection: "open" });
+    expect(server.ids()).toContain("live");
+  });
 });

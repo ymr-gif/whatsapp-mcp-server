@@ -30,6 +30,7 @@ let loggedOut = false;
 let historySynced = false;
 let initPromise: Promise<void> | null = null;
 let shutdownHooked = false;
+let storeLoaded = false;
 
 /** True once WhatsApp has pushed its full history at least once. */
 export const isHistorySynced = (): boolean => historySynced;
@@ -176,7 +177,11 @@ async function connect(): Promise<void> {
 async function bootstrap(deadline: number): Promise<void> {
   hookShutdown();
   await waitForOwnerLock(deadline);
-  loadStore(); // after the lock: the previous owner may have saved while we waited
+  // Once only: after a reconnect, memory is newer than the file.
+  if (!storeLoaded) {
+    loadStore(); // after the lock: the previous owner may have saved while we waited
+    storeLoaded = true;
+  }
   await connect();
 }
 
