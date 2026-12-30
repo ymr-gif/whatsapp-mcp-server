@@ -7,18 +7,14 @@ export function registerListChats(server: McpServer, whatsapp: WhatsAppClient): 
     "whatsapp_list_chats",
     {
       title: "List WhatsApp Chats",
-      description: `Lists your WhatsApp chats with their IDs and names.
+      description: `Lists WhatsApp chats, newest first, with their ids and names.
 
-Always call this first to get a chat_id before fetching messages or sending.
+The other tools take a chat_id from this list.
 
 Args:
   limit (number): Max chats to return (default: 30, max: 100)
 
-Returns: Array of { id, name, isGroup, unreadCount }
-
-Examples:
-  - "What chats do I have?" → call this
-  - "Find my boss's chat" → call this, then filter by name`,
+Returns: Array of { id, name, isGroup, unreadCount }`,
       inputSchema: {
         limit: z
           .number()

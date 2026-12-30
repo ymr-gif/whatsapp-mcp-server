@@ -31,7 +31,7 @@ export function registerSendMessage(server: McpServer, whatsapp: WhatsAppClient)
     "whatsapp_send_message",
     {
       title: "Send WhatsApp Message",
-      description: `Sends a WhatsApp message to a contact.
+      description: `Sends a WhatsApp text message to a contact or group.
 
 The server shows the user the recipient and the full text, and sends only if they say yes.
 A sent message cannot be undone. Only chats from whatsapp_list_chats are accepted.
@@ -39,13 +39,9 @@ If the user declines, nothing is sent. Do not call again unless they ask.
 
 Args:
   chat_id (string): Chat ID from whatsapp_list_chats
-  message (string): Text to send (max 4096 chars)
+  message (string): Text to send (max 4096 characters)
 
-Returns: { success, messageId, to, body, sentAt }
-
-Examples:
-  - User: "Send this to my boss" → call with boss's chat_id and the exact text
-  - User: "Tell [person] I'll be late" → draft the message, then call`,
+Returns: { success, messageId, to, body, sentAt }`,
       inputSchema: {
         chat_id: z.string().min(1).describe("Chat ID from whatsapp_list_chats"),
         message: z.string().min(1).max(4096).describe("Message text to send"),
