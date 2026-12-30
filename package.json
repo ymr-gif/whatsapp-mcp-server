@@ -2,6 +2,15 @@
   "name": "whatsapp-mcp-server",
   "version": "1.0.0",
   "description": "MCP server for reading WhatsApp chats and sending messages via Claude",
+  "author": "ymr-gif (https://github.com/ymr-gif)",
+  "homepage": "https://github.com/ymr-gif/whatsapp-mcp-server#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ymr-gif/whatsapp-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ymr-gif/whatsapp-mcp-server/issues"
+  },
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
