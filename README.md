@@ -2,92 +2,83 @@
 
 An MCP server that lets Claude list your WhatsApp chats, read messages and send text messages.
 
-![The three tools called on made-up chats](docs/demo.svg)
+I wanted to ask Claude about my chats without letting it send anything on its own.
 
-## What it can do
+![The three tools run on made-up chats, with the confirmation prompt before sending](docs/demo.svg)
 
-| Tool                    | Input                                                    | Result                                                  |
-| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
-| `whatsapp_list_chats`   | `limit` (1-100, default 30)                              | Chats, newest first: id, name, group flag, unread count |
-| `whatsapp_get_messages` | `chat_id`, `limit` (default 50), `since_date` (optional) | Saved messages: sender, text, time, media flag          |
-| `whatsapp_send_message` | `chat_id`, `message` (up to 4096 characters)             | Sends the text and returns the message id               |
+## Safety choices
+
+- **It asks before every send.** You see the name, the number or id, and the full text. Hidden
+  characters are shown as codes. No yes, no send.
+- **It only sends to chats it already knows.** A made-up number is refused.
+- **Your saved contact names win** over the names senders choose for themselves.
+- **The QR login page opens on this computer only.** It closes after linking and the image is
+  deleted.
+- **Login and chat files are readable by your account only** (Unix file modes).
+- **Cut results say so.** When `limit` leaves out matching messages, the result has
+  `truncated: true`.
+- **Library logs stay off stdout,** and their details are dropped, so session keys are not printed.
+
+## Tools
+
+| Tool                    | Input                                                    | Result                                       |
+| ----------------------- | -------------------------------------------------------- | -------------------------------------------- |
+| `whatsapp_list_chats`   | `limit` (1-100, default 30)                              | Chats, newest first: id, name, group, unread |
+| `whatsapp_get_messages` | `chat_id`, `limit` (default 50), `since_date` (optional) | Saved messages: sender, text, time, media    |
+| `whatsapp_send_message` | `chat_id`, `message` (up to 4096 characters)             | Asks you, then sends and returns the id      |
 
 ## How it works
 
-```mermaid
-flowchart LR
-    C[Claude] <-->|MCP over stdio| S[src/server.ts + src/tools]
-    S <--> D[(local chat store<br/>.baileys-store.json)]
-    S -->|send| B[Baileys socket]
-    B <-->|WhatsApp Web protocol| W[WhatsApp]
-    B -->|events| D
-```
-
-WhatsApp pushes chats and messages to the socket. The server saves them to a local file, and the
-read tools answer from that file. The socket opens on the first tool call, and a lock file stops
-two processes from using one login at once.
-
-A full walk through one call: [docs/how-it-works.md](docs/how-it-works.md).
+The server connects to WhatsApp on the first tool call and saves incoming chats and messages to a
+local file. The read tools answer from that file. A lock keeps two processes from using one login.
+One call, start to finish: [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Setup
 
-Needs Node 20.19 or newer and a WhatsApp account on your phone.
+You need Node 20.19 or newer and a WhatsApp account on your phone.
 
 ```sh
+git clone https://github.com/ymr-gif/whatsapp-mcp-server.git
+cd whatsapp-mcp-server
 npm install
-npm run link    # builds, shows a QR code, waits for the first sync
-```
-
-Scan the QR with WhatsApp > Linked Devices. `link` prints your chat names and ids to the terminal.
-
-Then add the server to Claude Code:
-
-```sh
+npm run link
 claude mcp add whatsapp -- node "$PWD/dist/index.js"
 ```
 
-To try it with no account and made-up chats:
+`npm run link` shows a QR code. Scan it with WhatsApp > Linked Devices. It waits for your history,
+then prints your chat names and ids.
+
+Sending needs an MCP client that can show confirmation prompts. Without one, sending is refused.
+
+To try it with no account:
 
 ```sh
 npm run demo
 ```
 
-For development: `npm run check` (format, lint, types, tests, build). Tests use a fake client.
+## Tests
 
-## Privacy and limits
+`npm run check` runs formatting, lint, types, tests and the build. The tests use a fake client and
+a fake socket, so they need no WhatsApp account.
 
-- **Unofficial.** It uses [Baileys](https://github.com/WhiskeySockets/Baileys), a WhatsApp Web
-  library that WhatsApp does not support. WhatsApp could restrict an account that uses it.
-- **It can send messages.** See the security issues below.
-- **Chat data is stored unencrypted** in `.baileys-store.json`, and the login in `.baileys-auth/`.
-  Both are git-ignored. Protect them like passwords.
-- Text your tools return goes to the model you are using.
-- History is limited to what WhatsApp sent at link time plus what arrived while the server was
-  connected, up to 1000 messages per chat.
-- Media is not downloaded. Only text and captions are read; other content shows as
-  `[media/sticker/no-text]`.
-- `limit` is applied before `since_date`, so you get at most `limit` of the newest matches, with no
-  notice that more exist.
+## Limits
 
-## Known security issues
+- **Unofficial library.** It uses [Baileys](https://github.com/WhiskeySockets/Baileys), which
+  WhatsApp does not support. WhatsApp could restrict or ban an account that uses it.
+- **Stored unencrypted.** Chats are in `.baileys-store.json` and the login in `.baileys-auth/`.
+  Treat them like passwords.
+- **Your model sees what the tools return.**
+- **The prompt is only as safe as your client.** One set to answer by itself removes it.
+- **History is partial.** You get what WhatsApp sent at link time and what arrived while connected,
+  up to 1000 messages per chat. `link` stops after 30 quiet seconds, or 10 minutes.
+- **Text only.** Media is not downloaded. Captions are read.
+- **Open item:** `npm audit` flags `zod` 3. See the
+  [security checkup](docs/security-checkup.md).
 
-These are known and **not fixed yet**. Plan and checks: [docs/security-checkup.md](docs/security-checkup.md).
+## Authorship
 
-- **The QR login page is open to your network.** It listens on port 8787 on all interfaces.
-  Link only on a network you trust.
-- **Sending has no confirmation and accepts unknown numbers.** The tool description asks Claude
-  to confirm, but no code enforces it. An incoming message could try to talk the model into
-  sending. Whether you see a prompt depends on your MCP client's permission settings.
-- **A sender's own name can replace your saved contact name**, so a chat may show a name the
-  other person chose. Check the number before you trust the name.
-- **File permissions are left at the system default.** On a shared computer, other accounts may
-  be able to read the chat store and login files.
-
-## How this was made
-
-- The first version was written with Claude in June 2026, on `whatsapp-web.js`.
-- In July 2026 it moved to Baileys.
-- In December 2026 Claude reorganised the code and added the tests and docs for publishing.
+Built with Claude Code. I set the direction, made the design and safety decisions, and tested it
+on my own account.
 
 ## License
 
