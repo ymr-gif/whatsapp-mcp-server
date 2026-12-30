@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="462" viewBox="0 0 720 462" role="img" aria-label="Demo of the three tools with made-up chats, including the confirmation prompt before sending">
-<rect width="720" height="462" rx="10" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="462" viewBox="0 0 880 462" role="img" aria-label="Demo of the three tools with made-up chats, including the confirmation prompt before sending">
+<rect x="1" y="1" width="878" height="460" rx="16" fill="#0f1727" stroke="#22314d" stroke-width="2"/>
 <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14">
 <text x="24" y="32" fill="#8b949e">Made-up chats, fake client. Output shortened.</text>
 <text x="24" y="66" fill="#7ee787" xml:space="preserve">$ npm run demo</text>
