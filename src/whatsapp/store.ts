@@ -57,6 +57,7 @@ export function saveStoreSoon(): void {
       // Write then rename, so a crash mid-write can't truncate the store.
       const tmp = STORE_PATH + ".tmp";
       fs.writeFileSync(tmp, JSON.stringify(store));
+      fs.chmodSync(tmp, 0o600); // a leftover tmp file keeps its old permissions
       fs.renameSync(tmp, STORE_PATH);
     } catch (e) {
       process.stderr.write("Store save failed: " + String(e) + "\n");

@@ -1,9 +1,12 @@
 // One-time device link and first history sync. Run after `npm run build`.
 // Prints your chat names and ids to this terminal.
 import { ensureReady, isHistorySynced } from "../dist/whatsapp/connection.js";
+import { restrictPermissions } from "../dist/whatsapp/permissions.js";
 import { listChats } from "../dist/whatsapp/store.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+restrictPermissions();
 
 try {
   await ensureReady(30 * 60 * 1000); // time to scan the QR
