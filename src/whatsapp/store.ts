@@ -29,9 +29,33 @@ export const store: Store = {
   lidToPn: {},
 };
 
-export function loadStore(): void {
+// Set if a damaged store could not be moved, so that nothing is written over it.
+let keepFileAsIs = false;
+
+/** Renames a store that cannot be read, so a later save does not destroy it. */
+function setAside(reason: unknown): void {
+  const copy = `${STORE_PATH}.damaged-${Date.now()}`;
   try {
-    const raw = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
+    fs.chmodSync(STORE_PATH, 0o600);
+    fs.renameSync(STORE_PATH, copy);
+    process.stderr.write(`Store could not be read (${String(reason)}). Kept as ${copy}\n`);
+  } catch (e) {
+    keepFileAsIs = true;
+    process.stderr.write(`Store could not be read or moved; nothing will be saved: ${String(e)}\n`);
+  }
+}
+
+export function loadStore(): void {
+  let raw;
+  try {
+    raw = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("not a store");
+  } catch (e) {
+    // A missing file is a first run. Anything else is damage.
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") setAside(e);
+    return;
+  }
+  try {
     store.chats = raw.chats ?? {};
     store.messages = raw.messages ?? {};
     store.savedNames = raw.savedNames ?? {};
@@ -42,15 +66,15 @@ export function loadStore(): void {
     process.stderr.write(
       `Loaded store: ${Object.keys(store.chats).length} chats, ${messageCount} messages\n`,
     );
-  } catch {
-    // First run: start empty.
+  } catch (e) {
+    setAside(e); // valid JSON with the wrong shape inside
   }
 }
 
 let saveTimer: NodeJS.Timeout | null = null;
 
 export function saveStoreSoon(): void {
-  if (saveTimer) return;
+  if (saveTimer || keepFileAsIs) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
     try {
